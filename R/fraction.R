@@ -199,8 +199,9 @@ vec_proxy_order.fraction <- function(x, ...) {
   vec_proxy_compare.fraction(x)
 }
 
-# Matches numbers which are exactly the value of the fraction
-#' @exportS3Method NULL
+# Matches numbers which are exactly the value of the fraction, for match() and
+# %in% (mtfrm() was added in R 4.2.0)
+#' @export
 mtfrm.fraction <- function(x) {
   x <- frac_simplify(x)
   out <- frac_format(x)

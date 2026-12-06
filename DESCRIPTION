@@ -20,7 +20,7 @@ Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)
 Depends:
-    R (>= 4.0.0)
+    R (>= 4.2.0)
 Imports: 
     cli,
     rlang,

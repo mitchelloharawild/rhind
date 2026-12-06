@@ -24,6 +24,7 @@ jobs:
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
+          - {os: ubuntu-latest,  r: '4.2'}
           # Calculations without 128-bit integers, as on 32-bit platforms
           - {os: ubuntu-latest,  r: 'release', no-int128: true}
 
