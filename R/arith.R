@@ -22,6 +22,12 @@
 #' doubles. Results which need numbers larger than 2^53 are missing, with a
 #' warning. Use `as.double()` to calculate approximately instead.
 #'
+#' Intermediate values may be larger than 2^53, as calculations use 128-bit
+#' integers. On platforms without them, such as 32-bit systems, 64-bit integers
+#' are used instead. Results are the same, except those whose calculation needs
+#' numbers larger than about 9e18 (2^63), which are also missing, with a warning.
+#' Comparisons are exact on all platforms.
+#'
 #' Logical operators (`&`, `|`, `!`, `any()`, `all()`) are not supported. Base R
 #' finds methods for functions like `sum()` with their first argument, so use
 #' `sum(x, 1)` instead of `sum(1, x)`.

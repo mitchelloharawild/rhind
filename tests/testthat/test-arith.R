@@ -93,9 +93,13 @@ test_that("overflow", {
   expect_terms(sum(fraction(1, 1:40)), 2078178381193813, 485721041551200)
   expect_warning(expect_true(is.na(sum(fraction(1, 1:60)))), "too large")
   expect_silent(sum(fraction(c(1, NA), 2)))
-  # Totals are less than 2^127 in size
+  # Totals are less than 2^127 in size (or 2^63 without 128-bit integers)
   p <- fraction(c(2^53, 2^53, 2^21, 1, 1), c(1, 1, 1, 2^53, 2^53))
-  expect_terms(prod(p / c(1, 1, 2, 1, 1)), 2^20, 1)
+  if (has_int128()) {
+    expect_terms(prod(p / c(1, 1, 2, 1, 1)), 2^20, 1)
+  } else {
+    expect_warning(prod(p / c(1, 1, 2, 1, 1)), "64-bit")
+  }
   expect_warning(expect_true(is.na(prod(p))), "too large")
   expect_warning(expect_true(is.na(prod(p * c(-1, 1, 1, 1, 1)))), "too large")
   # Zero is reduced
@@ -161,4 +165,41 @@ test_that("other maths gives doubles", {
   expect_identical(signif(fraction(1, 3), 2), 0.33)
   expect_identical(is.finite(fraction(c(1, 1), c(2, 0))), c(TRUE, FALSE))
   expect_identical(is.nan(fraction(c(0, NA), 0)), c(TRUE, FALSE))
+})
+
+test_that("intermediate values beyond 64 bits", {
+  # Cross products are almost 2^106
+  a <- fraction(2^53 - 1, 2^53 - 2)
+  b <- fraction(2^53 - 3, 2^53 - 4)
+  expect_identical(c(a < b, a == b, -a > -b, a <= a), c(TRUE, FALSE, TRUE, TRUE))
+  expect_identical(max(c(a, b)), b)
+  expect_terms(a * fraction(2^53 - 2, 2^53 - 1), 1, 1)
+  expect_terms(a / a, 1, 1)
+  expect_terms(a - a, 0, 1)
+  expect_terms(a %% a, 0, 1)
+  expect_terms(fraction(2^26 + 1, 2^26)^2, 2^52 + 2^27 + 1, 2^52)
+  expect_warning(expect_true(is.na(fraction(2^26 + 1, 2^26)^3)), "too large")
+  expect_warning(expect_true(is.na(a + b)), "too large")
+  expect_terms(
+    frac_approx(fraction(2^53 - 1, 3^33), 2^40), 1674556575844, 1033502331187
+  )
+  expect_warning(
+    expect_true(is.na(frac_rescale(fraction(2^52, 3), 3 * 2^40))), "too large"
+  )
+  expect_error(frac_align(fraction(1, c(2^53 - 1, 2^53 - 3))), "larger than")
+  expect_warning(expect_true(is.na(frac_pool(fraction(c(2^53, 2^53))))), "too large")
+})
+
+test_that("without 128-bit integers, some intermediate values are lost", {
+  skip_if(has_int128())
+  a <- fraction(2^53 - 1, 2^53 - 2)
+  expect_warning(expect_true(is.na(a %/% fraction(1, 2^52))), "64-bit")
+  expect_warning(expect_true(is.na(round(a, 15))), "64-bit")
+})
+
+test_that("with 128-bit integers, intermediate values aren't lost", {
+  skip_if_not(has_int128())
+  a <- fraction(2^53 - 1, 2^53 - 2)
+  expect_terms(a %/% fraction(1, 2^52), 2^52, 1)
+  expect_terms(round(a, 15), 1, 1)
 })

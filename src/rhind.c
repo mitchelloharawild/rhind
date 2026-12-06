@@ -6,11 +6,69 @@
 #include <stdint.h>
 #include <stdio.h>
 
-__extension__ typedef __int128 i128;
-__extension__ typedef unsigned __int128 u128;
-
 #define MAX_WHOLE 9007199254740992.0 /* 2^53 */
-#define I128_MIN (-(i128) (~(u128) 0 >> 1) - 1)
+
+/* Integers ----------------------------------------------------------------- */
+
+/* Stored values are at most 2^53, so with 128-bit integers any product of two
+ * is exact (< 2^107). Without them (such as on 32-bit platforms), 64-bit
+ * integers are used, with overflow checks: results which need intermediate
+ * values beyond 2^63 are missing, with a warning. Results are otherwise the
+ * same. Define RHIND_NO_INT128 to use 64-bit integers for testing. */
+#if defined(__SIZEOF_INT128__) && !defined(RHIND_NO_INT128)
+#define HAVE_INT128 1
+__extension__ typedef __int128 wide;
+__extension__ typedef unsigned __int128 uwide;
+#define WIDE_MIN (-(wide) (~(uwide) 0 >> 1) - 1)
+
+/* Operands of mul() and add() are small enough not to overflow */
+static inline wide mul(wide a, wide b, int *lost) {
+  (void) lost;
+  return a * b;
+}
+static inline wide add(wide a, wide b, int *lost) {
+  (void) lost;
+  return a + b;
+}
+#define ckd_mul(r, a, b) ((int) __builtin_mul_overflow(a, b, r))
+#define ckd_add(r, a, b) ((int) __builtin_add_overflow(a, b, r))
+#else
+#define HAVE_INT128 0
+typedef int64_t wide;
+typedef uint64_t uwide;
+#define WIDE_MIN INT64_MIN
+
+/* Sets *lost if the result is beyond +/-(2^63 - 1), so it can be negated */
+static inline wide mul(wide a, wide b, int *lost) {
+  uwide ua = a < 0 ? -(uwide) a : (uwide) a;
+  uwide ub = b < 0 ? -(uwide) b : (uwide) b;
+  if (ua != 0 && ub > (uwide) INT64_MAX / ua) {
+    *lost = 1;
+    return 0;
+  }
+  return a * b;
+}
+static inline wide add(wide a, wide b, int *lost) {
+  if (b > 0 ? a > INT64_MAX - b : a <= INT64_MIN - b) {
+    *lost = 1;
+    return 0;
+  }
+  return a + b;
+}
+static inline int ckd_mul(wide *r, wide a, wide b) {
+  int lost = 0;
+  *r = mul(a, b, &lost);
+  return lost;
+}
+static inline int ckd_add(wide *r, wide a, wide b) {
+  int lost = 0;
+  *r = add(a, b, &lost);
+  return lost;
+}
+#endif
+
+/* Set when a result is missing because 64-bit integers were too small */
+static int degraded = 0;
 
 /* Reading ------------------------------------------------------------------ */
 
@@ -38,7 +96,7 @@ static fracs read_fracs(SEXP n, SEXP d) {
 
 /* Wide enough for running totals */
 typedef struct {
-  i128 n, d;
+  wide n, d;
   int na;
 } frac;
 
@@ -62,7 +120,7 @@ static inline frac get(const fracs *f, R_xlen_t i) {
 
 /* Arithmetic --------------------------------------------------------------- */
 
-static u128 gcd(u128 a, u128 b) {
+static uwide gcd(uwide a, uwide b) {
   while (b) {
     if (a <= UINT64_MAX && b <= UINT64_MAX) {
       uint64_t x = (uint64_t) a, y = (uint64_t) b;
@@ -73,7 +131,7 @@ static u128 gcd(u128 a, u128 b) {
       }
       return x;
     }
-    u128 t = a % b;
+    uwide t = a % b;
     a = b;
     b = t;
   }
@@ -81,16 +139,16 @@ static u128 gcd(u128 a, u128 b) {
 }
 
 /* Lowest terms, with the sign in the numerator. n/0 becomes the sign of n. */
-static frac make(i128 n, i128 d) {
+static frac make(wide n, wide d) {
   if (d < 0) {
     n = -n;
     d = -d;
   }
   frac out = {n, d, 0};
-  u128 g = gcd((u128) (n < 0 ? -n : n), (u128) d);
+  uwide g = gcd((uwide) (n < 0 ? -n : n), (uwide) d);
   if (g > 1) {
-    out.n = n / (i128) g;
-    out.d = d / (i128) g;
+    out.n = n / (wide) g;
+    out.d = d / (wide) g;
   }
   return out;
 }
@@ -99,7 +157,7 @@ static frac make(i128 n, i128 d) {
 static frac from_special(double x) {
   if (ISNAN(x)) return make(0, 0);
   if (!R_FINITE(x)) return make(x > 0 ? 1 : -1, 0);
-  return make((i128) x, 1);
+  return make((wide) x, 1);
 }
 
 static double to_double(frac x) {
@@ -108,16 +166,16 @@ static double to_double(frac x) {
   return (double) x.n / (double) x.d;
 }
 
-static i128 floor_div(i128 a, i128 b) {
-  i128 q = a / b;
+static wide floor_div(wide a, wide b) {
+  wide q = a / b;
   if (a % b != 0 && ((a < 0) != (b < 0))) q--;
   return q;
 }
 
 enum { OP_ADD = 1, OP_SUB, OP_MUL, OP_DIV, OP_MOD, OP_IDIV, OP_POW };
 
-static int too_large(i128 x) {
-  return x > (i128) 1 << 53 || x < -((i128) 1 << 53);
+static int too_large(wide x) {
+  return x > (wide) 1 << 53 || x < -((wide) 1 << 53);
 }
 
 /* y is whole, *overflow is set if not representable */
@@ -127,7 +185,7 @@ static frac power(frac x, frac y, int *overflow) {
   if (x.na || y.na) return FRAC_NA;
   if (x.d == 0) return from_special(pow(to_double(x), to_double(y)));
   x = make(x.n, x.d);
-  i128 k = y.n / y.d;
+  wide k = y.n / y.d;
   if (k < 0) {
     x = make(x.d, x.n); /* 0/1 becomes 1/0 */
     k = -k;
@@ -142,15 +200,70 @@ static frac power(frac x, frac y, int *overflow) {
   }
   frac out = make(1, 1);
   for (int i = 0; i < (int) k; i++) {
-    out.n *= x.n;
-    out.d *= x.d;
-    if (too_large(out.n) || too_large(out.d)) {
+    /* Without 128-bit integers, a product which is lost is also too large */
+    int lost = 0;
+    out.n = mul(out.n, x.n, &lost);
+    out.d = mul(out.d, x.d, &lost);
+    if (lost || too_large(out.n) || too_large(out.d)) {
       *overflow = 1;
       return FRAC_NA;
     }
   }
   return out;
 }
+
+#if !HAVE_INT128
+static frac lost_value(void) {
+  degraded = 1;
+  return FRAC_NA;
+}
+
+/* Finite fractions, with 64-bit integers. The same results as arith(), with
+ * smaller intermediate values: products of fractions in lowest terms are
+ * exact, while sums and remainders need the least common denominator. */
+static frac arith_narrow(int op, frac x, frac y, int *overflow) {
+  int lost = 0, lost_d = 0;
+  x = make(x.n, x.d);
+  y = make(y.n, y.d);
+  if (op == OP_DIV) {
+    if (y.n == 0) return make(x.n, 0);
+    y = make(y.d, y.n);
+    op = OP_MUL;
+  }
+  if (op == OP_MUL) {
+    frac p = make(x.n, y.d), q = make(y.n, x.d);
+    wide n = mul(p.n, q.n, &lost), d = mul(p.d, q.d, &lost);
+    if (lost) {
+      *overflow = 1;
+      return FRAC_NA;
+    }
+    return make(n, d);
+  }
+  /* x = a / d and y = b / d */
+  wide g = (wide) gcd((uwide) x.d, (uwide) y.d);
+  wide a = mul(x.n, y.d / g, &lost), b = mul(y.n, x.d / g, &lost);
+  wide d = mul(x.d, y.d / g, &lost_d);
+  if (lost) return lost_value();
+  switch (op) {
+  case OP_ADD:
+  case OP_SUB: {
+    wide n = add(a, op == OP_ADD ? b : -b, &lost);
+    if (lost || lost_d) return lost_value();
+    return make(n, d);
+  }
+  case OP_MOD: {
+    if (b == 0) return make(0, 0);
+    wide r = a % b;
+    if (r != 0 && (r < 0) != (b < 0)) r += b;
+    if (lost_d) return lost_value();
+    return make(r, d);
+  }
+  default:
+    if (b == 0) return make(a, 0);
+    return make(floor_div(a, b), 1);
+  }
+}
+#endif
 
 /* Operands are stored values (<= 2^53), so products don't overflow */
 static frac arith(int op, frac x, frac y, int *overflow) {
@@ -177,7 +290,10 @@ static frac arith(int op, frac x, frac y, int *overflow) {
     }
   }
 
-  i128 a = x.n * y.d, b = y.n * x.d;
+#if !HAVE_INT128
+  return arith_narrow(op, x, y, overflow);
+#else
+  wide a = x.n * y.d, b = y.n * x.d;
   switch (op) {
   case OP_ADD: return make(a + b, x.d * y.d);
   case OP_SUB: return make(a - b, x.d * y.d);
@@ -192,6 +308,7 @@ static frac arith(int op, frac x, frac y, int *overflow) {
     if (b == 0) return make(a, 0);
     return make(floor_div(a, b), 1);
   }
+#endif
 }
 
 /* Writing ------------------------------------------------------------------ */
@@ -212,6 +329,7 @@ static writer new_writer(R_xlen_t len) {
   w.pd = REAL(w.d);
   w.fits = 1;
   w.overflow = 0;
+  degraded = 0;
   return w;
 }
 
@@ -241,6 +359,11 @@ static SEXP finish(writer *w, int integer) {
   }
   if (w->overflow)
     Rf_warningcall(R_NilValue, "NAs produced by fractions too large to store exactly");
+  if (degraded) {
+    degraded = 0;
+    Rf_warningcall(R_NilValue,
+                   "NAs produced by calculations too large for 64-bit integers");
+  }
   UNPROTECT(3);
   return out;
 }
@@ -268,6 +391,38 @@ SEXP frac_arith(SEXP op_, SEXP n1, SEXP d1, SEXP n2, SEXP d2) {
   return finish(&w, x.in && y.in);
 }
 
+#if !HAVE_INT128
+/* Compares a/b with c/d (b, d > 0) exactly with 64-bit integers, by their
+ * continued fractions if the cross products are too large */
+static int compare_narrow(wide a, wide b, wide c, wide d) {
+  int lost = 0;
+  wide l = mul(a, d, &lost), r = mul(c, b, &lost);
+  if (!lost) return (l > r) - (l < r);
+  if ((a < 0) != (c < 0)) return a < 0 ? -1 : 1;
+  int sign = 1;
+  if (a < 0) {
+    a = -a;
+    c = -c;
+    sign = -1;
+  }
+  while (1) {
+    wide p = a / b, q = c / d;
+    if (p != q) return p > q ? sign : -sign;
+    a -= p * b;
+    c -= q * d;
+    if (a == 0 || c == 0) return sign * ((a > 0) - (c > 0));
+    /* a/b < c/d if and only if b/a > d/c */
+    wide t = a;
+    a = b;
+    b = t;
+    t = c;
+    c = d;
+    d = t;
+    sign = -sign;
+  }
+}
+#endif
+
 /* -1, 0, 1 or NA_INTEGER */
 static int compare(frac x, frac y) {
   if (x.na || y.na) return NA_INTEGER;
@@ -276,8 +431,12 @@ static int compare(frac x, frac y) {
     if (ISNAN(a) || ISNAN(b)) return NA_INTEGER;
     return (a > b) - (a < b);
   }
-  i128 a = x.n * y.d, b = y.n * x.d;
+#if HAVE_INT128
+  wide a = x.n * y.d, b = y.n * x.d;
   return (a > b) - (a < b);
+#else
+  return compare_narrow(x.n, x.d, y.n, y.d);
+#endif
 }
 
 SEXP frac_compare(SEXP n1, SEXP d1, SEXP n2, SEXP d2) {
@@ -320,8 +479,14 @@ SEXP frac_rescale(SEXP n, SEXP d, SEXP to_) {
         UNPROTECT(2);
         return Rf_ScalarReal((double) (i + 1));
       }
-      v.n *= t.d / v.d;
+      /* Without 128-bit integers, a product which is lost is also too large */
+      int lost = 0;
+      v.n = mul(v.n, t.d / v.d, &lost);
       v.d = t.d;
+      if (lost) {
+        w.overflow = 1;
+        v = FRAC_NA;
+      }
     }
     put(&w, i, v);
   }
@@ -331,14 +496,15 @@ SEXP frac_rescale(SEXP n, SEXP d, SEXP to_) {
 /* Least common denominator in lowest terms, or NA if not representable */
 SEXP frac_lcd(SEXP n, SEXP d) {
   fracs x = read_fracs(n, d);
-  i128 out = 1;
+  wide out = 1;
   for (R_xlen_t i = 0; i < x.len; i++) {
     CHECK_INTERRUPT(i);
     frac v = get(&x, i);
     if (v.na || v.d == 0) continue;
     v = make(v.n, v.d);
-    out *= v.d / (i128) gcd((u128) out, (u128) v.d);
-    if (too_large(out)) return Rf_ScalarReal(NA_REAL);
+    int lost = 0;
+    out = mul(out, v.d / (wide) gcd((uwide) out, (uwide) v.d), &lost);
+    if (lost || too_large(out)) return Rf_ScalarReal(NA_REAL);
   }
   return Rf_ScalarReal((double) out);
 }
@@ -350,23 +516,25 @@ static frac accumulate(int op, frac s, frac v, int *overflow) {
     double a = to_double(s), b = to_double(v);
     return from_special(op == OP_ADD ? a + b : a * b);
   }
-  i128 n, d, a, b;
+  wide n, d, a, b;
   int bad;
   if (op == OP_ADD) {
-    i128 g = (i128) gcd((u128) s.d, (u128) v.d);
-    i128 sd = s.d / g, vd = v.d / g;
-    bad = __builtin_mul_overflow(s.n, vd, &a) |
-      __builtin_mul_overflow(v.n, sd, &b) |
-      __builtin_mul_overflow(s.d, vd, &d);
-    bad = bad || __builtin_add_overflow(a, b, &n);
+    wide g = (wide) gcd((uwide) s.d, (uwide) v.d);
+    wide sd = s.d / g, vd = v.d / g;
+    bad = ckd_mul(&a, s.n, vd) | ckd_mul(&b, v.n, sd) | ckd_mul(&d, s.d, vd);
+    bad = bad || ckd_add(&n, a, b);
   } else {
+#if !HAVE_INT128
+    v = make(v.n, v.d);
+#endif
     frac p = make(s.n, v.d), q = make(v.n, s.d);
-    bad = __builtin_mul_overflow(p.n, q.n, &n) |
-      __builtin_mul_overflow(p.d, q.d, &d);
+    bad = ckd_mul(&n, p.n, q.n) | ckd_mul(&d, p.d, q.d);
   }
-  /* Most negative number can't be negated */
-  if (bad || n == I128_MIN) {
-    *overflow = 1;
+  /* Most negative number can't be negated. Without 128-bit integers, totals
+   * which are too large for 64 bits may still give results that fit. */
+  if (bad || n == WIDE_MIN) {
+    if (HAVE_INT128) *overflow = 1;
+    else degraded = 1;
     return FRAC_NA;
   }
   return make(n, d);
@@ -389,7 +557,7 @@ SEXP frac_accumulate(SEXP op_, SEXP n, SEXP d, SEXP cumulative_, SEXP by_) {
     if (by != 1 && !s.na) {
       if (by == 0) s = make(0, 0);
       else {
-        frac inv = {1, (i128) by, 0};
+        frac inv = {1, (wide) by, 0};
         s = accumulate(OP_MUL, s, inv, &w.overflow);
       }
     }
@@ -403,7 +571,7 @@ SEXP frac_pool(SEXP n, SEXP d) {
   fracs x = read_fracs(n, d);
   writer w = new_writer(1);
   frac s = {0, 0, 0};
-  int pos = 0, neg = 0;
+  int pos = 0, neg = 0, lost = 0;
   for (R_xlen_t i = 0; i < x.len; i++) {
     CHECK_INTERRUPT(i);
     frac v = get(&x, i);
@@ -415,10 +583,15 @@ SEXP frac_pool(SEXP n, SEXP d) {
       pos |= v.n > 0;
       neg |= v.n < 0;
     }
-    s.n += v.n;
-    s.d += v.d;
+    /* Without 128-bit integers, a total which is lost is also too large */
+    s.n = add(s.n, v.n, &lost);
+    s.d = add(s.d, v.d, &lost);
   }
   if (!s.na && (pos || neg)) s = make(pos - neg, 0);
+  else if (!s.na && lost) {
+    w.overflow = 1;
+    s = FRAC_NA;
+  }
   put(&w, 0, s);
   return finish(&w, x.in != NULL);
 }
@@ -465,11 +638,26 @@ SEXP frac_round(SEXP n, SEXP d, SEXP mode_, SEXP digits_) {
       continue;
     }
     int k = digits[nd == 1 ? 0 : i];
-    i128 ten = 1;
+    wide ten = 1;
     for (int j = 0; j < (k < 0 ? -k : k); j++) ten *= 10;
-    i128 a = v.n, b = v.d;
+    wide a = v.n, b = v.d;
+#if !HAVE_INT128
+    /* Already a multiple of 10^-k */
+    if (k >= 0 && ten % b == 0) {
+      put(&w, i, make(a, b));
+      continue;
+    }
+    int lost = 0;
+    if (k > 0) a = mul(a, ten, &lost); else b = mul(b, ten, &lost);
+    if (lost) {
+      degraded = 1;
+      put(&w, i, FRAC_NA);
+      continue;
+    }
+#else
     if (k > 0) a *= ten; else b *= ten;
-    i128 q = floor_div(a, b), r = a - q * b;
+#endif
+    wide q = floor_div(a, b), r = a - q * b;
     switch (mode) {
     case R_CEILING: q += r > 0; break;
     case R_TRUNC: q += r > 0 && a < 0; break;
@@ -477,7 +665,15 @@ SEXP frac_round(SEXP n, SEXP d, SEXP mode_, SEXP digits_) {
       if (r > b - r || (r == b - r && q % 2 != 0)) q++;
       break;
     }
-    put(&w, i, k > 0 ? make(q, ten) : make(q * ten, 1));
+    /* Without 128-bit integers, a product which is lost is also too large */
+    int lost_q = 0;
+    if (k <= 0) q = mul(q, ten, &lost_q);
+    if (lost_q) {
+      w.overflow = 1;
+      put(&w, i, FRAC_NA);
+    } else {
+      put(&w, i, k > 0 ? make(q, ten) : make(q, 1));
+    }
   }
   return finish(&w, x.in != NULL);
 }
@@ -532,28 +728,28 @@ SEXP frac_convergent(SEXP x_, SEXP tol_, SEXP max_d_) {
       if (fabs(v - n1 / d1) <= tol * v || rest == a) break;
       rest = 1 / (rest - a);
     }
-    put(&w, i, make((i128) (x[i] < 0 ? -n1 : n1), (i128) d1));
+    put(&w, i, make((wide) (x[i] < 0 ? -n1 : n1), (wide) d1));
   }
   return finish(&w, 0);
 }
 
 /* Closest to x (in lowest terms, with x.d > max_d >= 1) of denominators up to
  * max_d. Ties are the smaller denominator, then (if both are whole) towards zero. */
-static frac closest(frac x, i128 max_d) {
-  i128 a = x.n < 0 ? -x.n : x.n, b = x.d;
-  i128 n0 = 0, d0 = 1, n1 = 1, d1 = 0;
+static frac closest(frac x, wide max_d) {
+  wide a = x.n < 0 ? -x.n : x.n, b = x.d;
+  wide n0 = 0, d0 = 1, n1 = 1, d1 = 0;
   /* Ends before b = 0, since the last convergent is x */
   while (1) {
-    i128 q = a / b, r = a - q * b;
+    wide q = a / b, r = a - q * b;
     if (d0 + q * d1 > max_d) break;
-    i128 n2 = n0 + q * n1, d2 = d0 + q * d1;
+    wide n2 = n0 + q * n1, d2 = d0 + q * d1;
     n0 = n1; d0 = d1; n1 = n2; d1 = d2;
     a = b; b = r;
   }
   /* The last convergent is b / (d1 * x.d) from x, on the other side to the
    * largest semiconvergent, and they are 1 / (d1 * d2) apart */
-  i128 k = (max_d - d0) / d1, n2 = n0 + k * n1, d2 = d0 + k * d1;
-  if (2 * b * d2 > x.d) {
+  wide k = (max_d - d0) / d1, n2 = n0 + k * n1, d2 = d0 + k * d1;
+  if (d2 > x.d / (2 * b)) { /* 2 * b * d2 > x.d, without overflow */
     n1 = n2;
     d1 = d2;
   }
@@ -563,7 +759,7 @@ static frac closest(frac x, i128 max_d) {
 
 SEXP frac_approx(SEXP n, SEXP d, SEXP max_d_) {
   fracs x = read_fracs(n, d);
-  i128 max_d = (i128) Rf_asReal(max_d_);
+  wide max_d = (wide) Rf_asReal(max_d_);
   writer w = new_writer(x.len);
   for (R_xlen_t i = 0; i < x.len; i++) {
     CHECK_INTERRUPT(i);
@@ -597,6 +793,10 @@ SEXP frac_format(SEXP n, SEXP d) {
   return out;
 }
 
+SEXP frac_has_int128(void) {
+  return Rf_ScalarLogical(HAVE_INT128);
+}
+
 #define CALLDEF(name, n) {#name, (DL_FUNC) &name, n}
 
 static const R_CallMethodDef call_entries[] = {
@@ -613,6 +813,7 @@ static const R_CallMethodDef call_entries[] = {
   CALLDEF(frac_convergent, 3),
   CALLDEF(frac_approx, 3),
   CALLDEF(frac_format, 2),
+  CALLDEF(frac_has_int128, 0),
   {NULL, NULL, 0}
 };
 

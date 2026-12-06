@@ -75,7 +75,9 @@ See `vignette("rhind")` for details.
 ## Caveats
 
 - Results needing whole numbers larger than 2^53 are missing, with a
-  warning.
+  warning. On platforms without 128-bit integers (such as 32-bit
+  systems), so are some results whose calculation needs numbers larger
+  than 2^63.
 - `c(x, 1)` gives doubles, use `c(x, 1L)` to combine as fractions.
 - `fraction` vectors are records, so don’t have names or dimensions, and
   some base functions such as `table()` and `summary()` don’t treat them

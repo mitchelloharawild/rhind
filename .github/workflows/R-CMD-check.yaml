@@ -19,7 +19,13 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {os: ubuntu-latest,   r: 'release'}
+          - {os: macos-latest,   r: 'release'}
+          - {os: windows-latest, r: 'release'}
+          - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: ubuntu-latest,  r: 'oldrel-1'}
+          # Calculations without 128-bit integers, as on 32-bit platforms
+          - {os: ubuntu-latest,  r: 'release', no-int128: true}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -39,6 +45,10 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+
+      - name: Use 64-bit integers for calculations
+        if: matrix.config.no-int128
+        run: echo "PKG_CPPFLAGS=-DRHIND_NO_INT128" >> "$GITHUB_ENV"
 
       - uses: r-lib/actions/check-r-package@v2
         with:
