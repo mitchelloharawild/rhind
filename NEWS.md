@@ -1,3 +1,3 @@
-# rhind 0.0.0.9000
+# rhind 0.1.0
 
-* First release. `fraction()` creates exact fractions with the numerator and denominator stored separately. Arithmetic is exact, and gives results in lowest terms.
+* Initial CRAN submission. `fraction()` creates exact fractions with the numerator and denominator stored separately. Arithmetic is exact, and gives results in lowest terms.

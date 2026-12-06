@@ -1,11 +1,11 @@
 Package: rhind
 Title: Exact Fractions as Vectors
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: 
     c(person(given = "Mitchell",
              family = "O'Hara-Wild",
              email = "mail@mitchelloharawild.com",
-             role = c("aut", "cre"),
+             role = c("aut", "cre", "cph"),
              comment = c(ORCID = "0000-0001-6729-7695")))
 Description: A semantic data type for fractions, storing the numerator and
     denominator separately as whole numbers. Fractions are displayed as they

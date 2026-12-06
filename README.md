@@ -22,7 +22,13 @@ denominator stored separately as whole numbers.
 
 ## Installation
 
-You can install the development version of fraction from GitHub:
+You can install the released version of rhind from CRAN:
+
+``` r
+install.packages("rhind")
+```
+
+You can install the development version of rhind from GitHub:
 
 ``` r
 # install.packages("pak")
