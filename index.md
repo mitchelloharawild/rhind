@@ -12,7 +12,14 @@ denominator stored separately as whole numbers.
 
 ## Installation
 
-You can install the development version of fraction from GitHub:
+You can install the released version of rhind from CRAN:
+
+``` r
+
+install.packages("rhind")
+```
+
+You can install the development version of rhind from GitHub:
 
 ``` r
 
@@ -65,10 +72,18 @@ for details.
 ## Caveats
 
 - Results needing whole numbers larger than 2^53 are missing, with a
-  warning.
+  warning. On platforms without 128-bit integers (such as 32-bit
+  systems), so are some results whose calculation needs numbers larger
+  than 2^63.
 - `c(x, 1)` gives doubles, use `c(x, 1L)` to combine as fractions.
+- Comparisons with doubles which aren’t whole are approximate, so
+  `fraction(1, 3) == 1/3` is `TRUE`. Use
+  [`as_fraction()`](https://pkg.mitchelloharawild.com/rhind/reference/as_fraction.md)
+  to convert doubles first.
 - `fraction` vectors are records, so don’t have names or dimensions, and
-  some base functions such as
-  [`table()`](https://rdrr.io/r/base/table.html) and
-  [`summary()`](https://rdrr.io/r/base/summary.html) don’t treat them as
-  numbers.
+  some functions such as [`table()`](https://rdrr.io/r/base/table.html),
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`var()`](https://rdrr.io/r/stats/cor.html),
+  [`cor()`](https://rdrr.io/r/stats/cor.html) and ggplot2’s continuous
+  scales don’t treat them as numbers. Use
+  [`as.double()`](https://rdrr.io/r/base/double.html) with these.

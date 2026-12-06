@@ -20,9 +20,9 @@ Useful links:
 ## Author
 
 **Maintainer**: Mitchell O'Hara-Wild <mail@mitchelloharawild.com>
-([ORCID](https://orcid.org/0000-0001-6729-7695))
+([ORCID](https://orcid.org/0000-0001-6729-7695)) \[copyright holder\]
 
 Authors:
 
 - Mitchell O'Hara-Wild <mail@mitchelloharawild.com>
-  ([ORCID](https://orcid.org/0000-0001-6729-7695))
+  ([ORCID](https://orcid.org/0000-0001-6729-7695)) \[copyright holder\]

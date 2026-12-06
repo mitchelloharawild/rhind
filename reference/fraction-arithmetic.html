@@ -11,7 +11,7 @@ these are usually not exact. Use as_fraction() to convert them first."><meta pro
 
     <a class="navbar-brand me-2" href="../index.html">rhind</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,12 +65,18 @@ be the same size, or size 1.</p></dd>
 
 <dt>Other functions</dt>
 <dd><p><code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code> and <code><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign()</a></code> give fractions. <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>,
-<code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code> and so on give doubles.</p></dd>
+<code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code> and so on give doubles. Functions which aren't generic and need
+numbers, such as <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code> and <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor()</a></code>, are errors: use <code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code> first.</p></dd>
 
 
 </dl><p>If a result needs numbers too large for integers, all results are stored as
 doubles. Results which need numbers larger than 2^53 are missing, with a
 warning. Use <code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code> to calculate approximately instead.</p>
+<p>Intermediate values may be larger than 2^53, as calculations use 128-bit
+integers. On platforms without them, such as 32-bit systems, 64-bit integers
+are used instead. Results are the same, except those whose calculation needs
+numbers larger than about 9e18 (2^63), which are also missing, with a warning.
+Comparisons are exact on all platforms.</p>
 <p>Logical operators (<code>&amp;</code>, <code>|</code>, <code>!</code>, <code><a href="https://rdrr.io/r/base/any.html" class="external-link">any()</a></code>, <code><a href="https://rdrr.io/r/base/all.html" class="external-link">all()</a></code>) are not supported. Base R
 finds methods for functions like <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code> with their first argument, so use
 <code>sum(x, 1)</code> instead of <code>sum(1, x)</code>.</p>

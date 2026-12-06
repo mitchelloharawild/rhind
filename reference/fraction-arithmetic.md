@@ -49,12 +49,21 @@ to convert them first.
   [`exp()`](https://rdrr.io/r/base/Log.html),
   [`log()`](https://rdrr.io/r/base/Log.html),
   [`sqrt()`](https://rdrr.io/r/base/MathFun.html) and so on give
-  doubles.
+  doubles. Functions which aren't generic and need numbers, such as
+  [`var()`](https://rdrr.io/r/stats/cor.html) and
+  [`cor()`](https://rdrr.io/r/stats/cor.html), are errors: use
+  [`as.double()`](https://rdrr.io/r/base/double.html) first.
 
 If a result needs numbers too large for integers, all results are stored
 as doubles. Results which need numbers larger than 2^53 are missing,
 with a warning. Use [`as.double()`](https://rdrr.io/r/base/double.html)
 to calculate approximately instead.
+
+Intermediate values may be larger than 2^53, as calculations use 128-bit
+integers. On platforms without them, such as 32-bit systems, 64-bit
+integers are used instead. Results are the same, except those whose
+calculation needs numbers larger than about 9e18 (2^63), which are also
+missing, with a warning. Comparisons are exact on all platforms.
 
 Logical operators (`&`, `|`, `!`,
 [`any()`](https://rdrr.io/r/base/any.html),

@@ -1,8 +1,8 @@
 # Changelog
 
-## rhind 0.0.0.9000
+## rhind 0.1.0
 
-- First release.
+- Initial CRAN submission.
   [`fraction()`](https://pkg.mitchelloharawild.com/rhind/reference/fraction.md)
   creates exact fractions with the numerator and denominator stored
   separately. Arithmetic is exact, and gives results in lowest terms.

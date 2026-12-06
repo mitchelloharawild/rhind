@@ -20,7 +20,8 @@ as_fraction(x, ..., tolerance = 1e-12, max_d = 1e+09)
   A numeric, character or
   [`fraction()`](https://pkg.mitchelloharawild.com/rhind/reference/fraction.md)
   vector. Text can be a whole number (`"3"`), a fraction (`"3/4"`) or a
-  mixed number (`"1 3/4"`).
+  mixed number (`"1 3/4"`), with an optional sign. Decimals (`"0.25"`)
+  aren't accepted: convert them with `as_fraction(as.double(x))`.
 
 - ...:
 
@@ -28,7 +29,12 @@ as_fraction(x, ..., tolerance = 1e-12, max_d = 1e+09)
 
 - tolerance:
 
-  The largest relative error of the approximation.
+  The largest relative error of the approximation. The default is close
+  to the precision of doubles, so most results convert back to the same
+  double, but numbers which aren't simple fractions (such as `pi`) have
+  large denominators. Use a larger tolerance, a smaller `max_d` or
+  [`frac_approx()`](https://pkg.mitchelloharawild.com/rhind/reference/frac_approx.md)
+  for simpler fractions.
 
 - max_d:
 
@@ -41,8 +47,10 @@ as_fraction(x, ..., tolerance = 1e-12, max_d = 1e+09)
 
 A
 [`fraction()`](https://pkg.mitchelloharawild.com/rhind/reference/fraction.md)
-vector. Text which isn't a fraction is an error, except `NA` and empty
-strings which are missing. Text is stored as integers if possible.
+vector. Text which isn't a fraction is an error (rather than missing, as
+with [`as.numeric()`](https://rdrr.io/r/base/numeric.html)), except
+`NA`, `"NA"` and empty strings which are missing. Text is stored as
+integers if possible.
 
 ## Examples
 
