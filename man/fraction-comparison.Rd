@@ -9,12 +9,24 @@ Comparisons (\code{==}, \code{!=}, \code{<}, \code{<=}, \code{>}, \code{>=}) are
 are compared as doubles if any element of a plain number isn't whole.
 }
 \details{
+So comparisons with doubles are approximate: \code{fraction(1, 3) == 1/3} is \code{TRUE},
+although the double \code{1/3} isn't exactly a third. Convert doubles with
+\code{\link[=as_fraction]{as_fraction()}} to choose how they are approximated, and then compare exactly.
+
 \code{\link[=unique]{unique()}}, \code{\link[=duplicated]{duplicated()}}, \code{\link[=match]{match()}}, \code{\link[=sort]{sort()}}, \code{\link[=order]{order()}} and grouping also
 use the exact value. The first of equal fractions is kept as it was written.
+Unlike \code{==}, \code{\link[=match]{match()}} and \code{\%in\%} only match doubles which are exactly the
+fraction's value, so \code{fraction(1, 3) \%in\% (1/3)} is \code{FALSE} while
+\code{fraction(1, 4) \%in\% 0.25} is \code{TRUE}.
 }
 \examples{
 fraction(2, 4) == fraction(1, 2)
 fraction(1, 3) < 0.5
+
+# Doubles are compared approximately, but matched exactly
+fraction(1, 3) == 1/3
+fraction(1, 3) \%in\% (1/3)
+fraction(1, 3) == as_fraction(1/3)
 unique(fraction(c(2, 1, 1), c(4, 2, 3)))
 sort(fraction(c(2, 1, 5), c(3, 2, 8)))
 }

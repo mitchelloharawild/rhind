@@ -79,6 +79,10 @@ See `vignette("rhind")` for details.
   systems), so are some results whose calculation needs numbers larger
   than 2^63.
 - `c(x, 1)` gives doubles, use `c(x, 1L)` to combine as fractions.
+- Comparisons with doubles which aren’t whole are approximate, so
+  `fraction(1, 3) == 1/3` is `TRUE`. Use `as_fraction()` to convert
+  doubles first.
 - `fraction` vectors are records, so don’t have names or dimensions, and
-  some base functions such as `table()` and `summary()` don’t treat them
-  as numbers.
+  some functions such as `table()`, `summary()`, `var()`, `cor()` and
+  ggplot2’s continuous scales don’t treat them as numbers. Use
+  `as.double()` with these.

@@ -11,20 +11,26 @@ as_fraction(x, ...)
 }
 \arguments{
 \item{x}{A numeric, character or \code{\link[=fraction]{fraction()}} vector. Text can be a whole
-number (\code{"3"}), a fraction (\code{"3/4"}) or a mixed number (\code{"1 3/4"}).}
+number (\code{"3"}), a fraction (\code{"3/4"}) or a mixed number (\code{"1 3/4"}), with an
+optional sign. Decimals (\code{"0.25"}) aren't accepted: convert them with
+\code{as_fraction(as.double(x))}.}
 
 \item{...}{Not used.}
 
-\item{tolerance}{The largest relative error of the approximation.}
+\item{tolerance}{The largest relative error of the approximation. The default
+is close to the precision of doubles, so most results convert back to the
+same double, but numbers which aren't simple fractions (such as \code{pi}) have
+large denominators. Use a larger tolerance, a smaller \code{max_d} or
+\code{\link[=frac_approx]{frac_approx()}} for simpler fractions.}
 
 \item{max_d}{The largest denominator. If the tolerance isn't met, the last
 convergent with a smaller denominator is used. There may be a closer fraction
 which isn't a convergent, see \code{\link[=frac_approx]{frac_approx()}}.}
 }
 \value{
-A \code{\link[=fraction]{fraction()}} vector. Text which isn't a fraction is an error, except
-\code{NA} and empty strings which are missing. Text is stored as integers if
-possible.
+A \code{\link[=fraction]{fraction()}} vector. Text which isn't a fraction is an error (rather
+than missing, as with \code{\link[=as.numeric]{as.numeric()}}), except \code{NA}, \code{"NA"} and empty strings
+which are missing. Text is stored as integers if possible.
 }
 \description{
 Whole numbers are converted exactly. Other numbers are approximated with the

@@ -31,7 +31,8 @@ are exact and in lowest terms.
 
 \code{new_fraction()} is a low-level constructor for developers. It
 requires \code{n} and \code{d} to be of the same type (integer or double) and size, with
-non-negative \code{d}, and doesn't check their values.
+non-negative \code{d}, and doesn't check their values. Other values, such as a
+negative \code{d}, or only one of \code{n} and \code{d} missing, give incorrect results.
 }
 \details{
 The numerator and denominator are either both integers, or both doubles if

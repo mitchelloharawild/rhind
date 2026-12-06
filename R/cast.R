@@ -5,16 +5,22 @@
 #' 0.1 are not stored exactly by computers.
 #'
 #' @param x A numeric, character or [fraction()] vector. Text can be a whole
-#'   number (`"3"`), a fraction (`"3/4"`) or a mixed number (`"1 3/4"`).
+#'   number (`"3"`), a fraction (`"3/4"`) or a mixed number (`"1 3/4"`), with an
+#'   optional sign. Decimals (`"0.25"`) aren't accepted: convert them with
+#'   `as_fraction(as.double(x))`.
 #' @param ... Not used.
-#' @param tolerance The largest relative error of the approximation.
+#' @param tolerance The largest relative error of the approximation. The default
+#'   is close to the precision of doubles, so most results convert back to the
+#'   same double, but numbers which aren't simple fractions (such as `pi`) have
+#'   large denominators. Use a larger tolerance, a smaller `max_d` or
+#'   [frac_approx()] for simpler fractions.
 #' @param max_d The largest denominator. If the tolerance isn't met, the last
 #'   convergent with a smaller denominator is used. There may be a closer fraction
 #'   which isn't a convergent, see [frac_approx()].
 #'
-#' @return A [fraction()] vector. Text which isn't a fraction is an error, except
-#'   `NA` and empty strings which are missing. Text is stored as integers if
-#'   possible.
+#' @return A [fraction()] vector. Text which isn't a fraction is an error (rather
+#'   than missing, as with [as.numeric()]), except `NA`, `"NA"` and empty strings
+#'   which are missing. Text is stored as integers if possible.
 #' @examples
 #' as_fraction(c(0.1, 0.75, 1 / 3))
 #' as_fraction(pi, max_d = 1000)

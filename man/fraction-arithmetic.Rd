@@ -19,7 +19,8 @@ be the same size, or size 1.}
 \item{Rounding}{\code{round()}, \code{floor()}, \code{ceiling()} and \code{trunc()} are exact.
 \code{round()} gives the even digit for halves. \code{signif()} gives doubles.}
 \item{Other functions}{\code{abs()} and \code{sign()} give fractions. \code{exp()}, \code{log()},
-\code{sqrt()} and so on give doubles.}
+\code{sqrt()} and so on give doubles. Functions which aren't generic and need
+numbers, such as \code{var()} and \code{cor()}, are errors: use \code{as.double()} first.}
 }
 
 If a result needs numbers too large for integers, all results are stored as

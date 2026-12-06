@@ -15,7 +15,8 @@
 #'   \item{Rounding}{`round()`, `floor()`, `ceiling()` and `trunc()` are exact.
 #'     `round()` gives the even digit for halves. `signif()` gives doubles.}
 #'   \item{Other functions}{`abs()` and `sign()` give fractions. `exp()`, `log()`,
-#'     `sqrt()` and so on give doubles.}
+#'     `sqrt()` and so on give doubles. Functions which aren't generic and need
+#'     numbers, such as `var()` and `cor()`, are errors: use `as.double()` first.}
 #' }
 #'
 #' If a result needs numbers too large for integers, all results are stored as

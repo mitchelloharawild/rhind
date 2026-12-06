@@ -60,7 +60,8 @@ fraction <- function(n = integer(), d = 1L) {
 
 #' @description `new_fraction()` is a low-level constructor for developers. It
 #'   requires `n` and `d` to be of the same type (integer or double) and size, with
-#'   non-negative `d`, and doesn't check their values.
+#'   non-negative `d`, and doesn't check their values. Other values, such as a
+#'   negative `d`, or only one of `n` and `d` missing, give incorrect results.
 #' @rdname fraction
 #' @export
 new_fraction <- function(n = integer(), d = integer()) {
