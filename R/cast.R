@@ -96,7 +96,7 @@ vec_cast.fraction.fraction <- function(x, to, ..., x_arg = "", to_arg = "",
                                        call = caller_env()) {
   if (is_integer_stored(x) == is_integer_stored(to)) return(x)
   type <- field_n(to)[0]
-  new_fraction(
+  fraction_from_fields(
     vec_cast(field_n(x), type, x_arg = x_arg, to_arg = to_arg, call = call),
     vec_cast(field_d(x), type, x_arg = x_arg, to_arg = to_arg, call = call)
   )

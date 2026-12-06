@@ -32,7 +32,7 @@ vec_math.fraction <- function(.fn, .x, ...) {
     ceiling = round_fraction(.x, 2L),
     trunc = round_fraction(.x, 3L),
     round = math_round(.x, ...),
-    abs = frac_simplify(new_fraction(abs(field_n(.x)), field_d(.x))),
+    abs = frac_simplify(fraction_from_fields(abs(field_n(.x)), field_d(.x))),
     sign = math_sign(.x),
     any = , all = {
       cli_abort("{.fn {(.fn)}} is not supported for {.cls fraction} vectors.", call = NULL)
@@ -110,7 +110,7 @@ math_sign <- function(x) {
   d[!is.na(d)] <- 1L
   d[nan] <- 0L
   storage.mode(d) <- storage.mode(n)
-  new_fraction(n, d)
+  fraction_from_fields(n, d)
 }
 
 #' @export

@@ -84,7 +84,7 @@ vec_arith.fraction.MISSING <- function(op, x, y, ...) {
   switch(
     op,
     "+" = x,
-    "-" = new_fraction(0L - field_n(x), field_d(x)),
+    "-" = fraction_from_fields(0L - field_n(x), field_d(x)),
     stop_incompatible_op(op, x, y)
   )
 }

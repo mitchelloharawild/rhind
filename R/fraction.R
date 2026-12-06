@@ -55,13 +55,14 @@ fraction <- function(n = integer(), d = 1L) {
   negative <- which(d < 0L)
   n[negative] <- 0L - n[negative]
   d[negative] <- -d[negative]
-  new_fraction(n, d)
+  fraction_from_fields(n, d)
 }
 
 #' @description `new_fraction()` is a low-level constructor for developers. It
-#'   requires `n` and `d` to be of the same type (integer or double) and size, with
-#'   non-negative `d`, and doesn't check their values. Other values, such as a
-#'   negative `d`, or only one of `n` and `d` missing, give incorrect results.
+#'   requires `n` and `d` to be of the same type (integer or double) and size,
+#'   with whole numbers no larger than 2^53, non-negative `d`, and `n` and `d`
+#'   missing together. Unlike `fraction()`, it doesn't recycle, convert or
+#'   normalise its inputs: it errors instead.
 #' @rdname fraction
 #' @export
 new_fraction <- function(n = integer(), d = integer()) {
@@ -76,6 +77,18 @@ new_fraction <- function(n = integer(), d = integer()) {
   if (length(n) != length(d)) {
     cli_abort("{.arg n} and {.arg d} must be the same size.")
   }
+  switch(
+    .Call(C_frac_validate, n, d) + 1L,
+    NULL,
+    cli_abort("{.arg n} and {.arg d} must be whole numbers no larger than 2^53."),
+    cli_abort("{.arg n} and {.arg d} must be missing together."),
+    cli_abort("{.arg d} must not be negative.")
+  )
+  fraction_from_fields(n, d)
+}
+
+# Internal constructor for fields which are already valid
+fraction_from_fields <- function(n, d) {
   new_rcrd(list(n = n, d = d), class = "fraction")
 }
 
@@ -142,7 +155,7 @@ frac_value <- function(x) {
 }
 
 # From a list of fields
-frac_restore <- function(x) new_fraction(x$n, x$d)
+frac_restore <- function(x) fraction_from_fields(x$n, x$d)
 
 #' Components of fractions
 #'

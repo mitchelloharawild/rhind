@@ -793,6 +793,34 @@ SEXP frac_format(SEXP n, SEXP d) {
   return out;
 }
 
+// Checks the fields of a new fraction, of the same type and size, in one pass:
+// 0 if valid, 1 if not whole numbers up to 2^53, 2 if not missing together, 3
+// if the denominator is negative
+SEXP frac_validate(SEXP n, SEXP d) {
+  R_xlen_t len = XLENGTH(n);
+  if (TYPEOF(n) == INTSXP) {
+    const int *pn = INTEGER_RO(n), *pd = INTEGER_RO(d);
+    for (R_xlen_t i = 0; i < len; i++) {
+      if ((pn[i] == NA_INTEGER) != (pd[i] == NA_INTEGER)) return Rf_ScalarInteger(2);
+      if (pd[i] != NA_INTEGER && pd[i] < 0) return Rf_ScalarInteger(3);
+    }
+  } else {
+    const double *pn = REAL_RO(n), *pd = REAL_RO(d);
+    const double max = 9007199254740992.0; // 2^53
+    for (R_xlen_t i = 0; i < len; i++) {
+      double a = pn[i], b = pd[i];
+      int na = ISNA(a), nb = ISNA(b);
+      if ((!na && !(fabs(a) <= max && a == trunc(a))) ||
+          (!nb && !(fabs(b) <= max && b == trunc(b)))) {
+        return Rf_ScalarInteger(1);
+      }
+      if (na != nb) return Rf_ScalarInteger(2);
+      if (!nb && b < 0) return Rf_ScalarInteger(3);
+    }
+  }
+  return Rf_ScalarInteger(0);
+}
+
 SEXP frac_has_int128(void) {
   return Rf_ScalarLogical(HAVE_INT128);
 }
@@ -813,6 +841,7 @@ static const R_CallMethodDef call_entries[] = {
   CALLDEF(frac_convergent, 3),
   CALLDEF(frac_approx, 3),
   CALLDEF(frac_format, 2),
+  CALLDEF(frac_validate, 2),
   CALLDEF(frac_has_int128, 0),
   {NULL, NULL, 0}
 };

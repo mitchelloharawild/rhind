@@ -30,9 +30,10 @@ separately, as whole numbers. Fractions are kept as they were written, so
 are exact and in lowest terms.
 
 \code{new_fraction()} is a low-level constructor for developers. It
-requires \code{n} and \code{d} to be of the same type (integer or double) and size, with
-non-negative \code{d}, and doesn't check their values. Other values, such as a
-negative \code{d}, or only one of \code{n} and \code{d} missing, give incorrect results.
+requires \code{n} and \code{d} to be of the same type (integer or double) and size,
+with whole numbers no larger than 2^53, non-negative \code{d}, and \code{n} and \code{d}
+missing together. Unlike \code{fraction()}, it doesn't recycle, convert or
+normalise its inputs: it errors instead.
 }
 \details{
 The numerator and denominator are either both integers, or both doubles if
