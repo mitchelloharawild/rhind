@@ -8,9 +8,9 @@ are exact and in lowest terms.
 
 `new_fraction()` is a low-level constructor for developers. It requires
 `n` and `d` to be of the same type (integer or double) and size, with
-non-negative `d`, and doesn't check their values. Other values, such as
-a negative `d`, or only one of `n` and `d` missing, give incorrect
-results.
+whole numbers no larger than 2^53, non-negative `d`, and `n` and `d`
+missing together. Unlike `fraction()`, it doesn't recycle, convert or
+normalise its inputs: it errors instead.
 
 ## Usage
 
